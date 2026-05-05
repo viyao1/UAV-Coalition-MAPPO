@@ -1,0 +1,77 @@
+\relax 
+\citation{ref_stacca_2025}
+\citation{ref_preho_2026}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\citation{ref_zhu_2024,ref_lee_2024}
+\citation{ref_wei_2023}
+\citation{ref_saad_2009}
+\citation{ref_ou_2025,ref_liu_game_2024}
+\citation{ref_jsac_marl_2026,ref_hybrid_action_2024}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Traditional Resource Allocation in SAGIN}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Game Theory for Wireless Collaboration}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}MADRL-Assisted Game Theory}{2}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System model of the Space-Air-Ground Integrated Network (SAGIN). UAVs form dynamic disjoint coalitions to serve ground users via NOMA while cooperatively sharing the LEO satellite backhaul capacity.}}{2}{}\protected@file@percent }
+\newlabel{fig:system_model}{{1}{2}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}System Model and Problem Formulation}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Network and Trajectory Model}{2}{}\protected@file@percent }
+\citation{ref_lee_2024}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Time-Varying Channel Model}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}1}LEO-to-UAV Link (Backhaul)}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}2}UAV-to-UE Link (Access)}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Hedonic Coalition Game Formulation}{3}{}\protected@file@percent }
+\newlabel{eq:utility}{{5}{3}{}{equation.5}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}1}NOMA-based Throughput Revenue}{3}{}\protected@file@percent }
+\newlabel{eq:throughput}{{6}{3}{}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}UAV Energy and Delay Costs}{3}{}\protected@file@percent }
+\newlabel{eq:energy}{{7}{3}{}{equation.7}{}}
+\newlabel{eq:delay}{{8}{3}{}{equation.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Problem Formulation}{3}{}\protected@file@percent }
+\newlabel{eq:optimization}{{9}{3}{}{equation.9}{}}
+\newlabel{eq:objective}{{9a}{3}{}{equation.1}{}}
+\newlabel{c1}{{9b}{3}{}{equation.2}{}}
+\newlabel{c2}{{9c}{3}{}{equation.3}{}}
+\newlabel{c3}{{9d}{3}{}{equation.4}{}}
+\newlabel{c4}{{9e}{3}{}{equation.5}{}}
+\newlabel{c5}{{9f}{3}{}{equation.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Proposed Coalition-MAPPO Algorithm}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}POMDP Formulation}{3}{}\protected@file@percent }
+\citation{ref_stas_2024}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Architecture of the proposed Dual-Head Coalition-MAPPO framework. The shared MLP processes local observations and splits into a Categorical Head for discrete coalition selection and a Beta Head for continuous power allocation. The Centralized Critic guides the Actor's policy via the approximated Marginal Contribution reward.}}{4}{}\protected@file@percent }
+\newlabel{fig:architecture}{{2}{4}{}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Actor-Critic with Dual-Head Hybrid Action Space}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Reward Design with Marginal Contribution Shaping}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Algorithm Procedure}{4}{}\protected@file@percent }
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Coalition-MAPPO for Dynamic SAGIN Resource Allocation}}{4}{}\protected@file@percent }
+\newlabel{alg:mappo}{{1}{4}{}{algorithm.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Simulation Results}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Simulation Parameters}{5}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Key Simulation Parameters}}{5}{}\protected@file@percent }
+\newlabel{tab:params}{{I}{5}{}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Convergence Analysis}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Convergence curve of the proposed Coalition-MAPPO agent, illustrating the raw reward, moving average, and standard deviation.}}{5}{}\protected@file@percent }
+\newlabel{fig:convergence}{{3}{5}{}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Dynamic Topology and Spatial Awareness}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Throughput Performance Comparison}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces A 3D visualization snapshot of the SAGIN topology. UAVs successfully form spatially optimized coalitions to share LEO backhaul.}}{6}{}\protected@file@percent }
+\newlabel{fig:topology}{{4}{6}{}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Average system throughput comparison under different numbers of UAVs ($N=10, 15, 20$).}}{6}{}\protected@file@percent }
+\newlabel{fig:benchmark}{{5}{6}{}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Intelligent Energy Management and SINR Distribution}{6}{}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibcite{ref_zhu_2024}{1}
+\bibcite{ref_lee_2024}{2}
+\bibcite{ref_wei_2023}{3}
+\bibcite{ref_saad_2009}{4}
+\bibcite{ref_ou_2025}{5}
+\bibcite{ref_liu_game_2024}{6}
+\bibcite{ref_jsac_marl_2026}{7}
+\bibcite{ref_hybrid_action_2024}{8}
+\bibcite{ref_stacca_2025}{9}
+\bibcite{ref_preho_2026}{10}
+\bibcite{ref_stas_2024}{11}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Cumulative Distribution Function (CDF) of the received SINR for different algorithms in the highly congested scenario ($N=20$).}}{7}{}\protected@file@percent }
+\newlabel{fig:sinr_cdf}{{6}{7}{}{figure.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusion}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{7}{}\protected@file@percent }
+\gdef \@abspage@last{7}

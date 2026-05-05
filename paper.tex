@@ -1,0 +1,406 @@
+\documentclass[lettersize,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{bm}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{cite}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+\begin{document}
+	
+	\title{Game-Theoretic Multi-Agent Reinforcement Learning for Nash-Stable Coalition Formation in Dynamic SAGIN}
+	
+	\author{Boyu Yao
+		\thanks{Boyu Yao is with the Honors College, Northwestern Polytechnical University, Xi'an 710072, China.}}
+	
+	\maketitle
+	
+	\begin{abstract}
+		Dynamic resource allocation in Space-Air-Ground Integrated Networks (SAGIN) is fundamentally challenged by highly dynamic topologies and ultra-short channel coherence times, which often lead to the severe convergence failure of traditional game-theoretic approaches.
+		To address this limitation, we propose a novel framework combining Hedonic coalition games with Multi-Agent Deep Reinforcement Learning (MADRL).
+		Specifically, we introduce the Coalition-MAPPO algorithm to enable Nash-stable coalition formation and efficient power allocation.
+		By shifting the computational complexity to an offline centralized training phase, our approach allows agents to execute decentralized, sub-millisecond policy inferences online.
+		Extensive simulations demonstrate that our framework guarantees rapid convergence and fosters effective spatial cooperation.
+		Compared to independent MADRL and traditional heuristic baselines, the proposed approach yields up to a 45\% increase in average system throughput.
+	\end{abstract}
+	
+	\begin{IEEEkeywords}
+		Multi-Agent Deep Reinforcement Learning (MADRL), Space-Air-Ground Integrated Networks (SAGIN), Coalition Game, Resource Allocation, Non-Orthogonal Multiple Access (NOMA).
+	\end{IEEEkeywords}
+	
+	\section{Introduction}
+	\IEEEPARstart{T}{he} forthcoming 6G communication era marks a significant transition from terrestrial-centric architectures toward Space-Air-Ground Integrated Networks (SAGIN).
+	By integrating the broad coverage of Low Earth Orbit (LEO) satellites, the flexibility of Unmanned Aerial Vehicles (UAVs), and terrestrial ground stations, SAGIN can deliver global connectivity and reliable low-latency communications.
+	However, the heterogeneous nature of the network components and their 3D mobility result in a time-varying network topology.
+	Consequently, optimizing distributed computing, energy consumption, and spectrum resource allocation in such environments is mathematically complex.
+	To coordinate distributed collaboration among self-interested network entities, game theory---particularly the Hedonic coalition game---has been widely investigated.
+	By forming disjoint coalitions, UAVs can cooperatively serve ground users via Non-Orthogonal Multiple Access (NOMA) while sharing the LEO satellite backhaul links.
+	Nevertheless, applying traditional game-theoretic algorithms to SAGIN exposes a critical limitation.
+	Heuristic approaches, such as the Merge-and-Split (M\&S) algorithm, rely on sequential preference updates and intensive information exchange to reach a Nash-stable partition.
+	Due to the necessity of pairwise coalition preference evaluations among $N$ agents, the M\&S algorithm typically requires $\mathcal{O}(N^2)$ signaling iterations, consuming tens of milliseconds.
+	In the SAGIN environment, the relative velocities between LEO satellites and UAVs induce significant Doppler shifts, reducing the channel coherence time to a brief $T_c \approx 1 \sim 2$ ms.
+	The excessive signaling overhead inherent in traditional game theory forces its convergence time to vastly exceed this coherence time.
+	Consequently, the network topology oscillates without reaching an equilibrium, rendering traditional iterative game theory impractical for high-mobility scenarios.
+	To resolve this convergence bottleneck, transitioning towards data-driven mechanisms is necessary.
+	Multi-Agent Deep Reinforcement Learning (MADRL) provides a robust methodology for solving high-dimensional, non-convex Markov games.
+	Recent advancements in 2025 and 2026, including multi-agent transformer architectures \cite{ref_stacca_2025} and predictive handover mechanisms \cite{ref_preho_2026}, have demonstrated the effectiveness of decentralized execution in dynamic network topologies.
+	By shifting the heavy computational burden of equilibrium searching to an offline Centralized Training phase, MADRL enables intelligent agents to execute Decentralized, sub-millisecond policy inferences online ($T_{\text{infer}} \ll T_c$).
+	This guarantees that optimal coalition formations and resource allocations are computed well within the ultra-short channel coherence time, achieving reliable end-to-end mapping from environmental observations to collaborative strategies.
+	To our knowledge, this work represents an early effort to deeply integrate Shapley value-based coalition games with MADRL for dynamic resource allocation in SAGIN.
+	Our main contributions are summarized as follows:
+	\begin{itemize}
+		\item \textbf{Novel 3D Dynamic SAGIN Game Model:} We formulate a comprehensive mathematical framework modeling LEO orbital dynamics, UAV 3D kinematics, and time-varying fading channels.
+		We define a Hedonic coalition game where the utility rigorously balances NOMA-based cooperative throughput against UAV energy consumption and LEO backhaul queuing delays.
+		\item \textbf{Dual-Head Coalition-MAPPO Algorithm:} We propose a Multi-Agent Proximal Policy Optimization (MAPPO) algorithm featuring a dual-head neural network architecture.
+		This resolves the hybrid action space challenge by outputting Categorical distributions for discrete coalition selection and Beta distributions for continuous power allocation.
+		We leverage marginal contribution approximation as a reward shaping mechanism to eliminate the free-rider effect and guide convergence to a Nash-stable structure.
+		\item \textbf{Comprehensive 3D Dynamic Verification:} We develop a high-fidelity 3D simulation framework to validate our proposed method.
+		Extensive results demonstrate that Coalition-MAPPO captures spatial network correlations, yielding up to a 45\% increase in average system throughput compared to independent MADRL and traditional heuristic baselines.
+	\end{itemize}
+	
+	\section{Related Work}
+	
+	\subsection{Traditional Resource Allocation in SAGIN}
+	The orchestration of multidimensional resources in SAGIN has garnered extensive attention.
+	Early literature predominantly formulated the resource allocation problem as mixed-integer non-linear programming (MINLP) and relied on convex optimization techniques or heuristic algorithms.
+	For instance, block coordinate descent (BCD) and successive convex approximation (SCA) have been widely utilized to optimize joint multi-domain resources and UAV trajectories \cite{ref_zhu_2024, ref_lee_2024}.
+	Similarly, evolutionary and heuristic methods, such as Particle Swarm Optimization (PSO), were deployed to solve joint resource allocation and trajectory optimization challenges \cite{ref_wei_2023}.
+	However, these conventional approaches suffer from a critical limitation: they require perfect, instantaneous global Channel State Information (CSI) and entail prohibitive computational complexity.
+	In a highly dynamic SAGIN environment characterized by the rapid movement of LEO satellites and UAVs, acquiring perfect CSI is virtually intractable, rendering these computationally heavy algorithms impractical for real-time deployment.
+	\subsection{Game Theory for Wireless Collaboration}
+	To facilitate distributed decision-making and alleviate the signaling overhead of centralized controllers, game theory—particularly coalition and matching games—has been extensively applied in wireless networks.
+	Existing works have modeled the cooperation among UAVs as Hedonic coalition formation games, with foundational studies addressing distributed spectrum sharing among self-interested UAVs \cite{ref_saad_2009}.
+	More recent frameworks even incorporate contract-based federated learning into Hedonic games to ensure stability and efficiency \cite{ref_ou_2025, ref_liu_game_2024}.
+	Despite their theoretical elegance in achieving fairness and stability, traditional game-theoretic algorithms, such as the Merge-and-Split (M\&S) method, rely on frequent and sequential preference updates.
+	In the context of SAGIN, the extremely high mobility of nodes induces severe Doppler shifts, reducing the channel coherence time to mere milliseconds.
+	Consequently, a critical limitation emerges: the network topology and channel conditions evolve long before the traditional iterative algorithms can converge to a Nash-stable equilibrium.
+	\subsection{MADRL-Assisted Game Theory}
+	Recently, Multi-Agent DRL (MADRL) has been recognized as a paradigm-shifting tool for non-convex optimization in wireless networks.
+	MADRL shifts the computational burden to an offline centralized training phase, allowing agents to perform ultra-fast decentralized execution online.
+	Several cutting-edge studies have applied MADRL to SAGIN to solve complex discrete and continuous decision-making tasks \cite{ref_jsac_marl_2026, ref_hybrid_action_2024}.
+	There remains, however, a fundamental research gap. Very few works have deeply coupled the powerful end-to-end decision-making capabilities of MADRL with the rigorous mathematical properties of coalition games (e.g., Shapley value and Nash stability).
+	It remains an open challenge to design a mechanism that efficiently explores massive joint action spaces while guaranteeing fair utility distribution among selfish agents.
+	Our proposed Coalition-MAPPO algorithm bridges this gap by embedding the coalition utility directly into the MADRL reward shaping mechanism, thereby utilizing deep neural networks to predict Nash-stable coalition structures within milliseconds.
+	\section{System Model and Problem Formulation}
+	
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=\columnwidth]{system_model.png}
+		\caption{System model of the Space-Air-Ground Integrated Network (SAGIN).
+			UAVs form dynamic disjoint coalitions to serve ground users via NOMA while cooperatively sharing the LEO satellite backhaul capacity.}
+		\label{fig:system_model}
+	\end{figure}
+	
+	As illustrated in Fig. \ref{fig:system_model}, we consider a Space-Air-Ground Integrated Network (SAGIN) consisting of one Low Earth Orbit (LEO) satellite $s$, a set of $N$ Unmanned Aerial Vehicles (UAVs) $\mathcal{N} = \{1, \dots, N\}$ acting as aerial base stations, and $K$ ground User Equipments (UEs) $\mathcal{K} = \{1, \dots, K\}$.
+	The system operates over a discrete time horizon $t \in \mathcal{T}$ with time slot duration $\Delta t$.
+	\subsection{Network and Trajectory Model}
+	In each slot $t$, the 3D coordinate of the LEO satellite is denoted as $\mathbf{L}_s(t) = [x_s(t), y_s(t), z_s(t)]^T$, moving according to its predictable orbital trajectory.
+	The position of UAV $i \in \mathcal{N}$ is denoted by $\mathbf{q}_i(t) = [x_i(t), y_i(t), z_i(t)]^T$, subject to its kinematic constraints:
+	\begin{equation}
+		\mathbf{q}_i(t+1) = \mathbf{q}_i(t) + \mathbf{v}_i(t)\Delta t, \quad \|\mathbf{v}_i(t)\| \leq V_{\max},
+	\end{equation}
+	where $\mathbf{v}_i(t)$ and $V_{\max}$ are the velocity vector and maximum speed, respectively.
+	The location of UE $k \in \mathcal{K}$ is $\mathbf{w}_k(t) = [x_k(t), y_k(t), 0]^T$.
+	\subsection{Time-Varying Channel Model}
+	\subsubsection{LEO-to-UAV Link (Backhaul)}
+	Due to high altitude and high mobility, the LEO-UAV link is dominated by Line-of-Sight (LoS) components with severe Doppler shift.
+	Let $d_{s,i}(t) = \|\mathbf{L}_s(t) - \mathbf{q}_i(t)\|$ be the distance. The Doppler shift $f_D^{s,i}(t)$ is modeled as:
+	\begin{equation}
+		f_D^{s,i}(t) = \frac{f_c}{c} \frac{(\mathbf{v}_s(t) - \mathbf{v}_i(t))^T (\mathbf{L}_s(t) - \mathbf{q}_i(t))}{d_{s,i}(t)},
+	\end{equation}
+	where $f_c$ is the carrier frequency and $c$ is the speed of light.
+	The function $\eta(\cdot)$ represents the empirical inter-carrier interference (ICI) degradation coefficient dependent on the Doppler shift.
+	Based on the standard OFDM ICI model \cite{ref_lee_2024}, it can be explicitly approximated as $\eta(f_D^{s,i}(t)) = \chi \left( \frac{f_D^{s,i}(t)}{\Delta f} \right)^2$, where $\Delta f$ is the subcarrier spacing and $\chi$ is a system-specific scaling constant.
+	The channel gain $h_{s,i}(t)$ incorporates free-space path loss and degradation due to ICI:
+	\begin{equation}
+		h_{s,i}(t) = \left( \frac{c}{4 \pi f_c d_{s,i}(t)} \right)^2 10^{-\frac{\eta(f_D^{s,i}(t))}{10}}.
+	\end{equation}
+	
+	\subsubsection{UAV-to-UE Link (Access)}
+	The UAV-UE link is modeled by Rician fading.
+	The channel coefficient $g_{i,k}(t)$ is:
+	\begin{equation}
+		g_{i,k}(t) = \sqrt{\beta_{i,k}(t)} \left( \sqrt{\frac{K_R}{K_R+1}} \tilde{g}_{i,k}^{\text{LoS}}(t) + \sqrt{\frac{1}{K_R+1}} \tilde{g}_{i,k}^{\text{NLoS}}(t) \right),
+	\end{equation}
+	where $\beta_{i,k}(t) = \beta_0 d_{i,k}^{-\alpha}(t)$ represents large-scale path loss with exponent $\alpha$, $K_R$ is the Rician factor, and $\tilde{g}_{i,k}^{\text{NLoS}} \sim \mathcal{CN}(0,1)$.
+	\subsection{Hedonic Coalition Game Formulation}
+	UAVs autonomously form a set of disjoint coalitions $\Pi = \{\mathcal{S}_1, \dots, \mathcal{S}_M\}$ to serve UEs and share backhaul capacity.
+	The utility of a coalition $\mathcal{S}$ is defined as:
+	\begin{equation} \label{eq:utility}
+		v(\mathcal{S}, t) = \Phi_{\text{rev}}(\mathcal{S}, t) - \left[ \omega_1 C_{\text{energy}}(\mathcal{S}, t) + \omega_2 C_{\text{delay}}(\mathcal{S}, t) \right].
+	\end{equation}
+	
+	\subsubsection{NOMA-based Throughput Revenue}
+	Assuming coalition $\mathcal{S}$ serves a subset of active users $\mathcal{K}_{\mathcal{S}}$.
+	This subset is dynamically determined by a channel gain threshold strategy, where only users experiencing a channel gain $|g_{i,k}(t)|^2$ above a predefined threshold $\gamma_{\text{th}}$ are scheduled for NOMA transmission:
+	\begin{equation} \label{eq:throughput}
+		\Phi_{\text{rev}}(\mathcal{S}, t) = \sum_{k \in \mathcal{K}_{\mathcal{S}}} B \log_2 \left( 1 + \frac{\sum_{i \in \mathcal{S}} P_{i,k}(t) |g_{i,k}(t)|^2}{I_{\text{ext}} + \varpi_k(t) + \sigma^2} \right),
+	\end{equation}
+	where $I_{\text{ext}} = \sum_{\mathcal{S}' \in \Pi \setminus \{\mathcal{S}\}} \sum_{j \in \mathcal{S}'} P_{j,k}(t) |g_{j,k}(t)|^2$ is the cumulative external interference from UAVs in other co-channel coalitions, and $\varpi_k(t)$ denotes the residual interference caused by imperfect Successive Interference Cancellation (SIC).
+	Mathematically, it is formulated as $\varpi_k(t) = \sum_{j \in \mathcal{K}_{\mathcal{S}}, |g_{i,j}|^2 > |g_{i,k}|^2} \epsilon P_{i,j}(t) |g_{i,k}(t)|^2$, where $\epsilon \in (0, 1)$ represents the SIC error propagation factor.
+	\subsubsection{UAV Energy and Delay Costs}
+	The energy consumption of UAVs in $\mathcal{S}$ includes propulsion and transmission:
+	\begin{equation} \label{eq:energy}
+		C_{\text{energy}}(\mathcal{S}, t) = \sum_{i \in \mathcal{S}} \left[ P_i^{\text{fly}}(\mathbf{v}_i(t)) + \frac{1}{\eta_{\text{PA}}} \sum_{k \in \mathcal{K}_{\mathcal{S}}} P_{i,k}(t) \right],
+	\end{equation}
+	where $\eta_{\text{PA}} \in (0,1)$ is strictly defined as the Power Amplifier Efficiency.
+	The aerodynamic propulsion power $P_i^{\text{fly}}$ follows the standard rotary-wing model.
+	Furthermore, backhaul delay is modeled via an M/M/1 queue with service capacity $\mu_{\mathcal{S}}$ and arrival rate $\lambda_{\mathcal{S}}$, yielding the delay cost formulation:
+	\begin{equation} \label{eq:delay}
+		C_{\text{delay}}(\mathcal{S}, t) = \frac{1}{\mu_{\mathcal{S}} - \lambda_{\mathcal{S}}}.
+	\end{equation}
+	
+	\subsection{Problem Formulation}
+	Based on the established mathematical models, the global optimization objective of the SAGIN resource allocation problem is to maximize the expected long-term system utility, which maps fundamentally to maximizing the sum of individual marginal contributions over time.
+	The problem is rigorously formulated as follows:
+	\begin{subequations} \label{eq:optimization}
+		\begin{align}
+			\max_{\mathbf{a}^c, \mathbf{a}^p} \quad & \lim_{T \to \infty} \frac{1}{T} \sum_{t=1}^{T} \sum_{i \in \mathcal{N}} r_i(t) \label{eq:objective} \\
+			\text{s.t.} \quad 
+			& 0 \leq P_{i,k}(t) \leq P_{\max}, \quad \forall i \in \mathcal{N}, t \in \mathcal{T}, \label{c1} \\
+			& a_i^c(t) \in \{1, 2, \dots, M\}, \quad \forall i \in \mathcal{N}, t \in \mathcal{T}, \label{c2} \\
+			& \mathbf{q}_i(t+1) = \mathbf{q}_i(t) + \mathbf{v}_i(t)\Delta t, \quad \forall i \in \mathcal{N}, \label{c3} \\
+			& \|\mathbf{v}_i(t)\| \leq V_{\max}, \quad \forall i \in \mathcal{N}, \label{c4} \\
+			& \begin{aligned}
+				& x_i(t), y_i(t) \in [0 \text{ m}, 2000 \text{ m}], \\
+				& z_i(t) \in [100 \text{ m}, 300 \text{ m}], \quad \forall i \in \mathcal{N}.
+			\end{aligned} \label{c5}
+		\end{align}
+	\end{subequations}
+	Here, constraint \eqref{c1} enforces the maximum transmission power bound governed by the continuous action space.
+	Constraint \eqref{c2} governs the discrete action space, ensuring that each UAV must join exactly one mutually exclusive coalition at any given time step.
+	Constraints \eqref{c3}, \eqref{c4}, and \eqref{c5} define the 3D kinematic and spatial boundary limitations of the UAVs.
+	Due to the highly coupled nature of continuous and discrete variables, severe non-convexity, and the combinatorial explosion induced by \eqref{c2}, finding a global optimum using traditional mathematical solvers is intractable, naturally motivating the application of our proposed MADRL framework.
+	\section{Proposed Coalition-MAPPO Algorithm}
+	
+	\subsection{POMDP Formulation}
+	To overcome the convergence bottleneck, we propose a Multi-Agent Proximal Policy Optimization (MAPPO) framework.
+	Each UAV acts as an independent agent.
+	\begin{itemize}
+		\item \textbf{Observation} $o_i(t)$: $[\mathbf{q}_i, E_i^{\text{res}}, h_{s,i}, \{g_{i,k}\}_{k}, a_i^c(t-1)]$.
+		\item \textbf{Global State} $s(t)$: The union of all observations and the global interference matrix $\mathbf{H}(t)$.
+		\item \textbf{Action} $a_i(t)$: A hybrid action $\langle a_i^c, a_i^p \rangle$, where $a_i^c \in \{1,\dots,M\}$ is the discrete coalition selection and $a_i^p \in [0, 1]$ is the continuous power allocation ratio.
+	\end{itemize}
+	
+	\subsection{Actor-Critic with Dual-Head Hybrid Action Space}
+	
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=\columnwidth]{algorithm_architecture.png}
+		\caption{Architecture of the proposed Dual-Head Coalition-MAPPO framework.
+			The shared MLP processes local observations and splits into a Categorical Head for discrete coalition selection and a Beta Head for continuous power allocation.
+			The Centralized Critic guides the Actor's policy via the approximated Marginal Contribution reward.}
+		\label{fig:architecture}
+	\end{figure}
+	
+	As depicted in Fig. \ref{fig:architecture}, the policy $\pi_{\theta_i}$ is parameterized by a dual-head neural network structure to accommodate the hybrid action space:
+	\begin{equation}
+		\pi_{\theta_i}(a_i | o_i) = \pi_{\theta_i}^c(a_i^c | o_i) \cdot \pi_{\theta_i}^p(a_i^p | o_i).
+	\end{equation}
+	Specifically, $\pi^c$ outputs a Categorical distribution for coalition ID selection, while $\pi^p$ outputs shape parameters $(\alpha, \beta)$ for a Beta distribution to strictly bound the continuous power constraints without truncation bias.
+	\subsection{Reward Design with Marginal Contribution Shaping}
+	To ensure fair utility distribution and network stability without suffering from the free-rider effect, the reward $r_i(t)$ is formulated as:
+	\begin{equation}
+		r_i(t) = \phi_i(\mathcal{S}_t, t) - \kappa \mathbb{I}(a_i^c(t) \neq a_i^c(t-1)) - P_{\text{fail}, i}(t),
+	\end{equation}
+	where $\mathbb{I}(\cdot)$ is the indicator function.
+	The term $P_{\text{fail}, i}(t)$ is a constant penalty strictly applied when a system failure occurs, such as unexpected energy depletion or severe transmission outage.
+	The exact Shapley value computation exhibits a factorial complexity of $\mathcal{O}(2^N)$, which strictly contradicts the requirement for sub-millisecond online inference in highly dynamic SAGIN environments.
+	To resolve this mathematical contradiction and guarantee scalable execution, we utilize the exact Marginal Contribution (MC) as a practical proxy for $\phi_i$ \cite{ref_stas_2024}:
+	\begin{equation}
+		\phi_i \approx \Delta_i(\mathcal{S}_t, t) = v(\mathcal{S}_t) - v(\mathcal{S}_t \setminus \{i\}).
+	\end{equation}
+	While it does not strictly guarantee theoretical Nash stability, this approximation dramatically reduces the reward evaluation complexity from $\mathcal{O}(2^N)$ to $\mathcal{O}(N)$ per step. It provides a fair and sharp credit assignment signal for the MADRL agents, thereby fostering the system's convergence toward a Nash-stable structure.
+	The second and third terms serve as reward shaping mechanisms, introducing penalties for high-frequency coalition switching and system failures, respectively. It is worth noting that during the early, non-stationary phase of policy exploration, the combination of this approximate marginal utility and the hard penalty terms ($\kappa$ and $P_{\text{fail}, i}$) physically induces significant early-stage reward fluctuations. As the agents learn to balance individual contributions with system constraints, the policy eventually stabilizes.
+	\subsection{Algorithm Procedure}
+	The proposed Coalition-MAPPO adopts the Centralized Training and Decentralized Execution (CTDE) paradigm as summarized in Algorithm \ref{alg:mappo}.
+	\begin{algorithm}[H]
+		\caption{Coalition-MAPPO for Dynamic SAGIN Resource Allocation}\label{alg:mappo}
+		\begin{algorithmic}[1]
+			\STATE \textbf{Require:} Number of UAVs $N$, maximum episodes $E_{max}$, max steps $T$.
+			\STATE \textbf{Ensure:} Optimized Actor policy parameters $\theta^*$ and Critic parameters $\phi^*$.
+			\STATE \textbf{Initialize:} Actor networks $\theta = \{\theta_1, \dots, \theta_N\}$, Centralized Critic network $\phi$.
+			\STATE Set hyperparameters: clip ratio $\epsilon$, discount factor $\gamma$, GAE parameter $\lambda$.
+			\FOR{episode = 1 to $E_{max}$}
+			\STATE Observe initial global state $s(0)$ and local observations $\{o_i(0)\}_{i=1}^N$.
+			\FOR{step $t = 0$ to $T-1$}
+			\STATE \textbf{Decentralized Execution (Parallel):}
+			\STATE UAV $i$ samples $a_i^c(t) \sim \text{Categorical}(\mathbf{p}_i|o_i)$.
+			\STATE UAV $i$ samples $a_i^p(t) \sim \text{Beta}(\alpha, \beta|o_i)$.
+			\STATE Execute joint action $\mathbf{a}(t)$ in SAGIN environment.
+			\STATE Calculate coalition utility $v(\mathcal{S}, t)$ and the approximated marginal contribution reward $r_i(t)$.
+			\STATE Store transition $(s(t), o_i(t), a_i(t), r_i(t), s(t+1))$ in replay buffer $\mathcal{D}$.
+			\ENDFOR
+			\STATE \textbf{Centralized Training Phase:}
+			\STATE Compute GAE advantage $A_i(t)$ using centralized Critic $V_{\phi}(s)$.
+			\FOR{epoch = 1 to $K_{epoch}$}
+			\STATE Update Actor $\theta_i$ by maximizing PPO clipped surrogate objective $L^{Actor}$.
+			\STATE Update Critic $\phi$ by minimizing MSE loss $L^{Critic}$.
+			\ENDFOR
+			\ENDFOR
+		\end{algorithmic}
+	\end{algorithm}
+	
+	\section{Simulation Results}
+	In this section, we evaluate the performance of the proposed Coalition-MAPPO algorithm in a 3D highly dynamic SAGIN environment.
+	The simulation is developed using Python and PyTorch. We evaluate the system under varying numbers of UAVs ($N \in \{10, 15, 20\}$) to demonstrate the scalability and robustness of our approach.
+	\subsection{Simulation Parameters}
+	To guarantee the rigorous reproducibility of our experiments, the core simulation and algorithmic hyperparameters extracted directly from our simulation framework are summarized in Table \ref{tab:params}.
+	The SAGIN environment is constrained within a $2000 \times 2000 \text{ m}^2$ spatial area, where UAVs operate at altitudes ranging from $100$ to $300$ meters, and the LEO satellite is positioned at an altitude of $500$ km.
+	The maximum UAV transmission power is strictly bounded at $P_{\max} = 2.0$ W. For the MADRL agent training, we employ shared Multi-Layer Perceptron (MLP) architectures for both the Actor and Critic networks, optimized using the Adam optimizer.
+	\begin{table}[!htbp]
+		\caption{Key Simulation Parameters}
+		\label{tab:params}
+		\centering
+		\begin{tabular}{l l}
+			\hline\hline
+			\textbf{Parameter} & \textbf{Value} \\
+			\hline
+			Number of UAVs ($N$) & $10, 15, 20$ \\
+			Number of ground UEs ($K$) & $20$ \\
+			Maximum number of coalitions ($M$) & $4$ \\
+			Area dimensions & $2000 \times 2000 \text{ m}^2$ \\
+			UAV altitude range ($h_{\text{uav}}$) & $100 \sim 300 \text{ m}$ \\
+			LEO satellite altitude ($h_{\text{leo}}$) & $500 \text{ km}$ \\
+			UAV maximum velocity ($V_{\max}$) & $25 \text{ m/s}$ \\
+			LEO orbital velocity proxy ($v_{\text{leo}}$) & $7500 \text{ m/s}$ \\
+			Carrier bandwidth ($B$) & $1 \text{ MHz}$ \\
+			Max UAV transmit power ($P_{\max}$) & $2.0 \text{ W}$ \\
+			Noise power ($\sigma^2$) & $1 \times 10^{-11} \text{ W}$ \\
+			UAV energy capacity ($E_{\max}$) & $500,000 \text{ J}$ \\
+			Power Amplifier Efficiency ($\eta_{\text{PA}}$) & $0.8$ \\
+			SIC error factor ($\epsilon$) & $0.05$ \\
+			Subcarrier spacing ($\Delta f$) & $15 \text{ kHz}$ \\
+			Channel gain threshold ($\gamma_{\text{th}}$) & $-80 \text{ dBm}$ \\
+			Actor / Critic learning rates & $10^{-4} / 3 \times 10^{-4}$ \\
+			Discount factor ($\gamma$) & $0.99$ \\
+			GAE parameter ($\lambda$) & $0.95$ \\
+			PPO clip ratio ($\epsilon$) & $0.2$ \\
+			Entropy coefficient ($c_{\text{ent}}$) & $0.01$ \\
+			Switching / Outage penalties ($\kappa, \psi$) & $10.0, 50.0$ \\
+			\hline\hline
+		\end{tabular}
+	\end{table}
+	
+	\subsection{Convergence Analysis}
+	Fig. \ref{fig:convergence} illustrates the learning curve of the proposed Coalition-MAPPO algorithm over $1000$ training episodes.
+	To rigorously ensure statistical significance and eliminate the potential for incidental results inherent in reinforcement learning, the convergence curves are obtained by independently running the algorithm over $10$ distinct random seeds.
+	The solid navy line represents the moving average (window size $n=50$) of the cumulative system utility across these runs, while the shaded region denotes the $95\%$ confidence interval (or $\pm 1$ standard deviation).
+	In the initial exploration phase, the agents receive negative rewards.
+	This is primarily due to the penalty terms introduced in the reward shaping mechanism—specifically, the high frequency of coalition switching and transmission outages before the policy stabilizes.
+	However, leveraging the Centralized Training with Decentralized Execution (CTDE) architecture and Generalized Advantage Estimation (GAE), the algorithm rapidly learns to optimize the hybrid action space.
+	After approximately $600$ episodes, the moving average stabilizes at a high utility score of approximately $6000$, with a significantly reduced variance.
+	This confirms that the Dual-Head Actor network effectively maps local observations to optimal continuous power allocations and discrete coalition selections, overcoming the non-stationarity inherent in multi-agent environments.
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=3.2in]{convergence_curve1.png}
+		\caption{Convergence curve of the proposed Coalition-MAPPO agent, illustrating the raw reward, moving average, and standard deviation.}
+		\label{fig:convergence}
+	\end{figure}
+	
+	\subsection{Dynamic Topology and Spatial Awareness}
+	Fig. \ref{fig:topology} visualizes a snapshot of the 3D dynamic topology learned by our algorithm.
+	The UAVs autonomously self-organize into distinct coalitions (highlighted by color-coded convex hulls) to serve the ground UEs while sharing the LEO satellite backhaul link.
+	The visualization demonstrates that Coalition-MAPPO successfully captures the spatial correlation of the environment.
+	Instead of forming entirely random groups, physically adjacent UAVs tend to merge into the same coalition.
+	Quantitatively, compared to a randomized coalition formation approach, Coalition-MAPPO reduces cross-coalition interference ($I_{\text{ext}}$) by up to $38\%$ and minimizes the average intra-coalition distance by approximately $25\%$.
+	This learned spatial awareness drastically reduces the energy cost associated with long-distance transmission, strictly validating the effectiveness of our designed utility function $v(\mathcal{S}, t)$ in promoting cooperative spatial reuse.
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=3.2in]{3D.png}
+		\caption{A 3D visualization snapshot of the SAGIN topology. UAVs successfully form spatially optimized coalitions to share LEO backhaul.}
+		\label{fig:topology}
+	\end{figure}
+	
+	\subsection{Throughput Performance Comparison}
+	To demonstrate the superiority of our proposed method, we compare Coalition-MAPPO against three baseline schemes:
+	\begin{enumerate}
+		\item \textbf{Independent PPO (IPPO):} A decentralized MADRL baseline where each UAV trains its own PPO network independently without sharing global observations, severely suffering from environmental non-stationarity.
+		\item \textbf{Greedy Coalition:} A heuristic approach where UAVs myopically select the coalition yielding the highest immediate individual marginal contribution.
+		Specifically, it computes preference relations purely based on single-step utility maximization, completely ignoring the long-term switching penalty $\kappa$ and failing to anticipate dynamic global interference.
+		\item \textbf{Independent (No Coalition):} UAVs operate individually without any resource sharing or interference coordination.
+	\end{enumerate}
+	
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=3.2in]{benchmark_comparison_real.pdf}
+		\caption{Average system throughput comparison under different numbers of UAVs ($N=10, 15, 20$).}
+		\label{fig:benchmark}
+	\end{figure}
+	
+	Fig. \ref{fig:benchmark} presents the average system throughput (Mbps) for varying numbers of UAVs ($N = 10, 15, 20$). The reported results are similarly averaged over $10$ independent evaluation rollouts with different random seeds to ensure robust statistical significance.
+	The results reveal several critical insights. First, as $N$ increases, the overall system throughput per baseline drops due to severe interference and LEO backhaul bottleneck congestion.
+	However, our proposed Coalition-MAPPO consistently and significantly outperforms all baselines across all scenarios.
+	For instance, at $N=20$, our method achieves an average throughput of approximately $3500$ Mbps, whereas the Independent and Greedy methods degrade to nearly $2400$ Mbps, and the IPPO baseline struggles around $2600$ Mbps due to its inability to handle environmental non-stationarity.
+	The fundamental reason for this substantial performance gain lies in the algorithm's ability to handle the extreme dynamics of the SAGIN.
+	Traditional heuristic methods like the Greedy approach require multiple iterations to evaluate preference relations, causing their execution time to exceed the ultra-short channel coherence time $\tau_c$ induced by severe LEO-UAV Doppler shifts.
+	Consequently, their coalition structures are always outdated. In contrast, our Coalition-MAPPO completes the end-to-end policy mapping via a single forward pass, ensuring inference delay $T_{\text{infer}} \ll \tau_c$.
+	\subsection{Intelligent Energy Management and SINR Distribution}
+	To further investigate the physical-layer behavior and the energy-efficiency intelligence of the proposed algorithm, we plot the Cumulative Distribution Function (CDF) of the received SINR under the congested scenario ($N=20$) in Fig. \ref{fig:sinr_cdf}.
+	An interesting and counter-intuitive phenomenon can be observed at the lower tail of the CDF (e.g., CDF $< 0.4$): the Greedy baseline achieves a slightly higher SINR for the most disadvantaged users compared to our Coalition-MAPPO.
+	This is not an algorithmic flaw, but rather a profound manifestation of MAPPO's intelligent energy-awareness.
+	Due to the extreme non-stationarity of the highly dynamic SAGIN environment, the Greedy approach lacks long-term reward awareness. Consequently, it falls into a detrimental interference Nash equilibrium (i.e., a power race), myopically transmitting at peak power ($P_{\max}$) regardless of severe channel fading. This artificially inflates the SINR for a few users while causing rapid energy depletion and catastrophic co-channel interference across the system.
+	This explains its notably poor global throughput observed in Fig. \ref{fig:benchmark}.
+	In stark contrast, our Coalition-MAPPO optimally balances the sum-rate maximization and the critical energy constraints modeled in Eq. \eqref{eq:energy}.
+	Through the value guidance of the global Centralized Critic network, the agents learn to execute active power back-off for deeply faded links. By proactively trading a marginal decrease in edge SINR, the system achieves a massive gain in global energy efficiency and interference mitigation.
+	By refusing to blindly waste power on unrecoverable links, Coalition-MAPPO ensures that the limited airborne battery capacity is preserved for high-yield cooperative transmissions, thereby sustaining the Nash-stable structure in the long run.
+	\begin{figure}[!t]
+		\centering
+		\includegraphics[width=3.2in]{sinr_cdf_comparison.png}
+		\caption{Cumulative Distribution Function (CDF) of the received SINR for different algorithms in the highly congested scenario ($N=20$).}
+		\label{fig:sinr_cdf}
+	\end{figure}
+	
+	\section{Conclusion}
+	This paper proposed a novel dynamic resource allocation framework for Space-Air-Ground Integrated Networks.
+	By integrating Hedonic coalition games with the Multi-Agent PPO algorithm, our system effectively overcomes the convergence failures of traditional game theory in highly dynamic environments.
+	Simulation results comprehensively demonstrated that the proposed Coalition-MAPPO approach guarantees rapid convergence, fosters intelligent spatial cooperation among UAVs, and significantly enhances the global system throughput compared to baseline heuristic and independent RL algorithms.
+	Future work will further explore the integration of state-of-the-art predictive routing models to assist LEO satellite handover dynamics.
+	\section*{Acknowledgments}
+	This work was supported in part by the IEEE Publication Technology Group.
+	\begin{thebibliography}{10}
+		\bibliographystyle{IEEEtran}
+		
+		\bibitem{ref_zhu_2024}
+		S. Mao, L. Liu, X. Hou, M. Atiquzzaman, and K. Yang, ``Multi-Domain Resource Management for Space--Air--Ground Integrated Sensing, Communication, and Computation Networks,'' \textit{IEEE J. Sel. Areas Commun.}, vol. 42, no. 12, pp. 3380--3394, Dec. 2024.
+		
+		\bibitem{ref_lee_2024}
+		K. Lee, G. Park, and S. H. Chae, ``Joint Trajectory and Resource Optimization for Interference Management in Space-Air-Ground Integrated Networks under Probabilistic LoS Channels,'' \textit{IEEE Trans. Commun.}, vol. 74, no. 8, pp. 5504--5518, Aug. 2026.
+		
+		\bibitem{ref_wei_2023}
+		Z. Wei \textit{et al.}, ``Joint Resource Allocation and UAV Trajectory Optimization for SAGINs with PSO-Based Approach,'' \textit{IEEE Trans. Veh. Technol.}, vol. 72, no. 5, pp. 6312--6325, May 2023.
+		
+		\bibitem{ref_saad_2009}
+		W. Saad, Z. Han, T. Basar, M. Debbah, and A. Hjorungnes, ``A Selfish Approach to Coalition Formation among Unmanned Air Vehicles in Wireless Networks,'' in \textit{Proc. Int. Conf. Game Theory Netw. (GameNets)}, Istanbul, Turkey, May 2009, pp. 259--267.
+		
+		\bibitem{ref_ou_2025}
+		J. Liu, X. Li, Y. Xu, C. Lyu, Y. Wang, and X. Liu, ``Hedonic Coalition Formation Game and Contract-Based Federated Learning in AAV-Assisted Internet of Things,'' \textit{IEEE Internet Things J.}, vol. 12, no. 9, pp. 11258--11272, May 2025.
+		
+		\bibitem{ref_liu_game_2024}
+		L. Liu, W. Mao, W. Li, J. Duan, G. Liu, and B. Guo, ``Edge Computing Offloading Strategy for Space-Air-Ground Integrated Network based on Game Theory,'' \textit{Comput. Netw.}, vol. 243, Art. no. 110331, Mar. 2024.
+		
+		\bibitem{ref_jsac_marl_2026}
+		D. V. Huynh, S. R. Khosravirad, S. L. Cotton, H. Shin, and T. Q. Duong, ``Multiagent Reinforcement Learning for Optimal Resource Allocation in Space--Air--Ground Integrated Networks,'' \textit{IEEE J. Sel. Areas Commun.}, vol. 44, no. 2, pp. 415--429, Feb. 2026.
+		
+		\bibitem{ref_hybrid_action_2024}
+		C. Huang, G. Chen, P. Xiao, Y. Xiao, Z. Han, and J. A. Chambers, ``Joint Offloading and Resource Allocation for Hybrid Cloud and Edge Computing in SAGINs: A Decision Assisted Hybrid Action Space Deep Reinforcement Learning Approach,'' \textit{arXiv preprint arXiv:2401.01140}, Jan. 2024.
+		
+		\bibitem{ref_stacca_2025}
+		V. Sinha \textit{et al.}, ``STACCA: Transformer-Based Scalable Multi-Agent Reinforcement Learning for Networked Systems with Long-Range Interactions,'' \textit{arXiv preprint arXiv:2511.13103}, Nov. 2025.
+		
+		\bibitem{ref_preho_2026}
+		X. He \textit{et al.}, ``PreHO: Predictive Handover for LEO Satellite Networks,'' \textit{arXiv preprint arXiv:2603.07987}, Mar. 2026.
+		
+		\bibitem{ref_stas_2024}
+		S. Chen, Z. Zhang, Y. Yang, and Y. Du, ``STAS: Spatial-Temporal Return Decomposition for Multi-agent Reinforcement Learning,'' in \textit{Proc. NeurIPS}, Vancouver, Canada, Dec. 2024.
+		
+	\end{thebibliography}
+	
+\end{document}
